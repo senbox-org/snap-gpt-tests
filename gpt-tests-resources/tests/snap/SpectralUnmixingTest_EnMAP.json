@@ -1,0 +1,29 @@
+[
+  {
+    "id": "SpecUnmix_EnMAP_L2A_NoDataFootprint",
+    "author": "BC",
+    "description": "Fully constrained spectral unmixing of an EnMAP L2A subset containing valid and NoData footprint pixels, using an ENVI spectral library.",
+    "frequency": "daily/snap/enmap",
+    "graphPath": "snap/graphSpectralUnmixing_EnMAP.xml",
+    "inputs": {
+      "input1": "sensors_platforms/EnMAP/ENMAP01-____L2A-DT0000001049_20220612T105735Z_028_V010303_20230922T131826Z.ZIP"
+    },
+    "parameters": {
+      "subsetRegion": "0,400,500,500",
+      "endmemberFile": "$graphFolder/snap/endmembers/enmap_l2a_for_unmixing.sli",
+      "unmixingModelName": "Fully Constrained LSU",
+      "abundanceBandNameSuffix": "_abundance",
+      "errorBandNameSuffix": "_error",
+      "computeErrorBands": "true",
+      "minBandwidth": "10.0",
+      "outputFormat": "BEAM-DIMAP"
+    },
+    "outputs": [
+      {
+        "parameter": "output",
+        "outputName": "SpecUnmix_EnMAP_L2A_NoDataFootprint",
+        "expected": "snap/expectedSpectUnmix_EnMAP.json"
+      }
+    ]
+  }
+]

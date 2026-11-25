@@ -1,0 +1,399 @@
+{
+  "id": "SpecUnmix_EnMAP_L2A_NoDataFootprint",
+  "decodeQualification": "INTENDED",
+  "expectedContent": {
+    "sceneWidth": 500,
+    "sceneHeight": 500,
+    "geoCoding": {
+      "coordinates": [
+        {
+          "x": 215.0,
+          "y": 268.0,
+          "lat": 47.08056891759715,
+          "lon": 10.641604793638674
+        },
+        {
+          "x": 371.0,
+          "y": 324.0,
+          "lat": 47.06455780276566,
+          "lon": 10.702747444319723
+        }
+      ],
+      "reverseAccuracy": 8.17817635834217E-9
+    },
+    "tiePointGrids": [
+      {
+        "name": "scene_azimuth",
+        "description": "",
+        "offsetX": "0.0",
+        "offsetY": "-400.0",
+        "subSamplingX": "1259.0",
+        "subSamplingY": "1216.0",
+        "expectedPixels": [
+          {
+            "x": 26,
+            "y": 89,
+            "value": 14.346259
+          },
+          {
+            "x": 342,
+            "y": 425,
+            "value": 14.325842
+          }
+        ]
+      },
+      {
+        "name": "sun_azimuth",
+        "description": "",
+        "offsetX": "0.0",
+        "offsetY": "-400.0",
+        "subSamplingX": "1259.0",
+        "subSamplingY": "1216.0",
+        "expectedPixels": [
+          {
+            "x": 145,
+            "y": 128,
+            "value": 168.99037
+          },
+          {
+            "x": 305,
+            "y": 182,
+            "value": 169.08475
+          }
+        ]
+      },
+      {
+        "name": "sun_elevation",
+        "description": "",
+        "offsetX": "0.0",
+        "offsetY": "-400.0",
+        "subSamplingX": "1259.0",
+        "subSamplingY": "1216.0",
+        "expectedPixels": [
+          {
+            "x": 275,
+            "y": 372,
+            "value": 65.769455
+          },
+          {
+            "x": 304,
+            "y": 464,
+            "value": 65.79093
+          }
+        ]
+      },
+      {
+        "name": "across_off_nadir",
+        "description": "",
+        "offsetX": "0.0",
+        "offsetY": "-400.0",
+        "subSamplingX": "1259.0",
+        "subSamplingY": "1216.0",
+        "expectedPixels": [
+          {
+            "x": 79,
+            "y": 333,
+            "value": -9.09493
+          },
+          {
+            "x": 259,
+            "y": 456,
+            "value": -9.47008
+          }
+        ]
+      },
+      {
+        "name": "along_off_nadir",
+        "description": "",
+        "offsetX": "0.0",
+        "offsetY": "-400.0",
+        "subSamplingX": "1259.0",
+        "subSamplingY": "1216.0",
+        "expectedPixels": [
+          {
+            "x": 378,
+            "y": 242,
+            "value": -0.7365618
+          },
+          {
+            "x": 475,
+            "y": 242,
+            "value": -0.74651545
+          }
+        ]
+      }
+    ],
+    "bands": [
+      {
+        "name": "Spectrum_water_abundance",
+        "description": "",
+        "bandWidth": 500,
+        "bandHeight": 500,
+        "noDataValue": "NaN",
+        "noDataValueUsed": "true",
+        "spectralWavelength": "0.0",
+        "spectralBandwidth": "0.0",
+        "expectedPixels": [
+          {
+            "x": 170,
+            "y": 449,
+            "value": 0.5197186
+          },
+          {
+            "x": 4,
+            "y": 235,
+            "value": "NaN"
+          }
+        ]
+      },
+      {
+        "name": "Spectrum_soil_rock_abundance",
+        "description": "",
+        "bandWidth": 500,
+        "bandHeight": 500,
+        "noDataValue": "NaN",
+        "noDataValueUsed": "true",
+        "spectralWavelength": "0.0",
+        "spectralBandwidth": "0.0",
+        "expectedPixels": [
+          {
+            "x": 163,
+            "y": 98,
+            "value": 0.3928192
+          },
+          {
+            "x": 136,
+            "y": 21,
+            "value": "NaN"
+          }
+        ]
+      },
+      {
+        "name": "Spectrum_veggi_abundance",
+        "description": "",
+        "bandWidth": 500,
+        "bandHeight": 500,
+        "noDataValue": "NaN",
+        "noDataValueUsed": "true",
+        "spectralWavelength": "0.0",
+        "spectralBandwidth": "0.0",
+        "expectedPixels": [
+          {
+            "x": 485,
+            "y": 302,
+            "value": 1.0
+          },
+          {
+            "x": 286,
+            "y": 358,
+            "value": 0.51078683
+          }
+        ]
+      },
+      {
+        "name": "band_016_error",
+        "description": "",
+        "bandWidth": 500,
+        "bandHeight": 500,
+        "noDataValue": "NaN",
+        "noDataValueUsed": "true",
+        "spectralWavelength": "491.599",
+        "spectralBandwidth": "5.8022",
+        "expectedPixels": [
+          {
+            "x": 115,
+            "y": 248,
+            "value": -0.025019396
+          },
+          {
+            "x": 160,
+            "y": 361,
+            "value": -0.0066346973
+          }
+        ]
+      },
+      {
+        "name": "band_030_error",
+        "description": "",
+        "bandWidth": 500,
+        "bandHeight": 500,
+        "noDataValue": "NaN",
+        "noDataValueUsed": "true",
+        "spectralWavelength": "560.909",
+        "spectralBandwidth": "6.46815",
+        "expectedPixels": [
+          {
+            "x": 179,
+            "y": 249,
+            "value": -0.016118389
+          },
+          {
+            "x": 201,
+            "y": 221,
+            "value": -0.044329096
+          }
+        ]
+      },
+      {
+        "name": "band_048_error",
+        "description": "",
+        "bandWidth": 500,
+        "bandHeight": 500,
+        "noDataValue": "NaN",
+        "noDataValueUsed": "true",
+        "spectralWavelength": "666.388",
+        "spectralBandwidth": "7.68669",
+        "expectedPixels": [
+          {
+            "x": 287,
+            "y": 45,
+            "value": -0.0077934726
+          },
+          {
+            "x": 322,
+            "y": 7,
+            "value": -0.0023155024
+          }
+        ]
+      },
+      {
+        "name": "band_054_error",
+        "description": "",
+        "bandWidth": 500,
+        "bandHeight": 500,
+        "noDataValue": "NaN",
+        "noDataValueUsed": "true",
+        "spectralWavelength": "706.352",
+        "spectralBandwidth": "8.1281",
+        "expectedPixels": [
+          {
+            "x": 487,
+            "y": 183,
+            "value": 0.030447187
+          },
+          {
+            "x": 475,
+            "y": 473,
+            "value": -0.003755798
+          }
+        ]
+      },
+      {
+        "name": "band_059_error",
+        "description": "",
+        "bandWidth": 500,
+        "bandHeight": 500,
+        "noDataValue": "NaN",
+        "noDataValueUsed": "true",
+        "spectralWavelength": "741.549",
+        "spectralBandwidth": "8.552",
+        "expectedPixels": [
+          {
+            "x": 55,
+            "y": 225,
+            "value": "NaN"
+          },
+          {
+            "x": 285,
+            "y": 281,
+            "value": -0.01697994
+          }
+        ]
+      },
+      {
+        "name": "band_075_error",
+        "description": "",
+        "bandWidth": 500,
+        "bandHeight": 500,
+        "noDataValue": "NaN",
+        "noDataValueUsed": "true",
+        "spectralWavelength": "863.398",
+        "spectralBandwidth": "9.73971",
+        "expectedPixels": [
+          {
+            "x": 252,
+            "y": 260,
+            "value": -9.5122517E-4
+          },
+          {
+            "x": 225,
+            "y": 290,
+            "value": -0.004216766
+          }
+        ]
+      },
+      {
+        "name": "summary_error",
+        "description": "Root mean square error",
+        "bandWidth": 500,
+        "bandHeight": 500,
+        "noDataValue": "NaN",
+        "noDataValueUsed": "true",
+        "spectralWavelength": "0.0",
+        "spectralBandwidth": "0.0",
+        "expectedPixels": [
+          {
+            "x": 7,
+            "y": 212,
+            "value": "NaN"
+          },
+          {
+            "x": 35,
+            "y": 496,
+            "value": 0.026774669
+          }
+        ]
+      }
+    ],
+    "masks": [
+      {
+        "name": "unmixing_input_valid",
+        "type": "org.esa.snap.core.datamodel.Mask$BandMathsType",
+        "color": "0,255,0",
+        "description": "Pixels with valid source spectra used for spectral unmixing"
+      }
+    ],
+    "metadata": [
+      {
+        "path": "history/SubsetInfo/ProductNodeName.369",
+        "value": "PIXELMASK_133"
+      },
+      {
+        "path": "Processing_Graph/node.2/parameters/file",
+        "value": "tmp\\SpecUnmix_EnMAP_L2A_NoDataFootprint"
+      },
+      {
+        "path": "Processing_Graph/node.1/sources/sourceProduct",
+        "value": "product:Subset_ENMAP01-____L2A-DT0000001049_20220612T105735Z_028_V010303_20230922T131826Z"
+      },
+      {
+        "path": "history/SubsetInfo/ProductNodeName.255",
+        "value": "PIXELMASK_019"
+      },
+      {
+        "path": "history/SubsetInfo/ProductNodeName.38",
+        "value": "band_033"
+      },
+      {
+        "path": "history/SubsetInfo/ProductNodeName.309",
+        "value": "PIXELMASK_073"
+      },
+      {
+        "path": "history/SubsetInfo/ProductNodeName.399",
+        "value": "PIXELMASK_163"
+      },
+      {
+        "path": "Processing_Graph/node.2/sources/sourceProduct",
+        "value": "Unmix"
+      },
+      {
+        "path": "Processing_Graph/node.2/parameters/clearCacheAfterRowWrite",
+        "value": "false"
+      },
+      {
+        "path": "history/SubsetInfo/ProductNodeName.115",
+        "value": "band_110"
+      }
+    ]
+  }
+}

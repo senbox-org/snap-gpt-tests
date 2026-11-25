@@ -1,0 +1,55 @@
+<graph id="GraphSpectralUnmixing_EnMAP">
+    <version>1.0</version>
+    <node id="Read">
+        <operator>Read</operator>
+        <sources/>
+        <parameters>
+            <file>$input1</file>
+        </parameters>
+    </node>
+
+    <node id="Subset">
+        <operator>Subset</operator>
+        <sources>
+            <sourceProduct refid="Read"/>
+        </sources>
+        <parameters>
+            <region>$subsetRegion</region>
+            <copyMetadata>false</copyMetadata>
+        </parameters>
+    </node>
+
+    <node id="Unmix">
+        <operator>Unmix</operator>
+        <sources>
+            <sourceProduct refid="Subset"/>
+        </sources>
+        <parameters>
+            <sourceBands>
+                <band>band_016</band>
+                <band>band_030</band>
+                <band>band_048</band>
+                <band>band_054</band>
+                <band>band_059</band>
+                <band>band_075</band>
+            </sourceBands>
+            <endmemberFile>$endmemberFile</endmemberFile>
+            <unmixingModelName>$unmixingModelName</unmixingModelName>
+            <abundanceBandNameSuffix>$abundanceBandNameSuffix</abundanceBandNameSuffix>
+            <errorBandNameSuffix>$errorBandNameSuffix</errorBandNameSuffix>
+            <computeErrorBands>$computeErrorBands</computeErrorBands>
+            <minBandwidth>$minBandwidth</minBandwidth>
+        </parameters>
+    </node>
+
+    <node id="Write">
+        <operator>Write</operator>
+        <sources>
+            <sourceProduct refid="Unmix"/>
+        </sources>
+        <parameters>
+            <file>$output</file>
+            <formatName>$outputFormat</formatName>
+        </parameters>
+    </node>
+</graph>
