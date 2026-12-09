@@ -1,6 +1,7 @@
 package org.esa.snap.test;
 
-import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.io.IOException;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -22,14 +23,15 @@ public class TestOutput {
         String outputName = args[2];
 
         final ObjectMapper mapper = new ObjectMapper();
-        final ExpectedDataset expectedDataset = mapper.readValue(new File(expectedOutput), ExpectedDataset.class);
+        final Path file = Path.of(expectedOutput);
+        final ExpectedDataset expectedDataset = mapper.readValue(Files.newBufferedReader(file), ExpectedDataset.class);
         Product product = null;
 
         String readerFormatName = (expectedDataset == null) ? null : expectedDataset.getReaderFormatName();
         if(StringUtils.isNullOrEmpty(readerFormatName)) {
             product = ProductIO.readProduct(outputNameWithExtension);
         } else {
-            product = ProductIO.readProduct(new File(outputNameWithExtension), readerFormatName);
+            product = ProductIO.readProduct(Path.of(outputNameWithExtension), readerFormatName);
         }
 
         if(product == null){

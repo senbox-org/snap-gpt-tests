@@ -1,12 +1,13 @@
 package org.esa.snap.test;
 
+import com.bc.ceres.core.runtime.internal.IOHelper;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.apache.commons.io.FileUtils;
-import org.apache.commons.io.filefilter.TrueFileFilter;
-import org.apache.commons.io.filefilter.WildcardFileFilter;
-import org.esa.snap.dataio.netcdf.NetCdfActivator;
+import org.esa.snap.core.util.io.FileUtils;
+import org.esa.snap.core.util.io.TreeCopier;
 
-import java.io.*;
+import java.io.IOException;
+import java.io.Reader;
+import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -41,7 +42,7 @@ public class SnapGPTTest {
 
         Properties properties = new Properties();
 
-        try (FileReader in = new FileReader(args[0])) {
+        try (Reader in = Files.newBufferedReader(Path.of(args[0]))) {
             properties.load(in);
         } catch (IOException e) {
             System.out.println("Unable to load property file");
@@ -70,7 +71,8 @@ public class SnapGPTTest {
             System.out.println("JSON file does not exist: " + jsonPath.toString());
             return;
         }
-        String JSONFileName = jsonPath.getFileName().toString().substring(0, jsonPath.getFileName().toString().indexOf("."));
+        specificJSON = Files.isRegularFile(jsonPath);
+        String JSONFileName;
 
         Path reportFolderPath = Paths.get(args[3]);
 
@@ -83,11 +85,11 @@ public class SnapGPTTest {
         boolean reportHtml = true; //todo add this option as parameter
         if (reportHtml) {
             //create html folder structure
-            reportFolderPath.resolve("html").toFile().mkdir();
-            reportFolderPath.resolve("html").resolve("images").toFile().mkdir();
-            reportFolderPath.resolve("html").resolve("json").toFile().mkdir();
-            reportFolderPath.resolve("html").resolve("icons").toFile().mkdir();
-            reportFolderPath.resolve("html").resolve("css").toFile().mkdir();
+            Files.createDirectory(reportFolderPath.resolve("html"));
+            Files.createDirectory(reportFolderPath.resolve("html").resolve("images"));
+            Files.createDirectory(reportFolderPath.resolve("html").resolve("json"));
+            Files.createDirectory(reportFolderPath.resolve("html").resolve("icons"));
+            Files.createDirectory(reportFolderPath.resolve("html").resolve("css"));
             //copy icons and css
             ReportUtils.copyResource("css/gptTest.css", reportFolderPath.resolve("html").resolve("css").resolve("gptTest.css"));
             ReportUtils.copyResource("icons/blue.png", reportFolderPath.resolve("html").resolve("icons").resolve("blue.png"));
@@ -103,23 +105,16 @@ public class SnapGPTTest {
             ReportUtils.copyResource("icons/SNAP_Icon_128.png", reportFolderPath.resolve("html").resolve("icons").resolve("SNAP_Icon_128.png"));
             ReportUtils.copyResource("icons/yellow.png", reportFolderPath.resolve("html").resolve("icons").resolve("yellow.png"));
         }
-
-        BufferedWriter writer = null;
         boolean report = true; //todo add this option as parameter
-        try {
-            writer = new BufferedWriter(new FileWriter(reportFolderPath.resolve(String.format("Report_%s.txt", JSONFileName)).toFile(), false));
-        } catch (IOException e) {
-            System.out.println("Cannot create report file: " + reportFolderPath.resolve(String.format("Report_%s.txt", JSONFileName)).toString());
-            report = false;
-        }
 
-
-        Collection<File> fileList = null;
+        Collection<Path> fileList = new ArrayList<>();
         if (specificJSON) {
-            fileList = new ArrayList<>();
-            fileList.add(jsonPath.toFile());
+            fileList.add(jsonPath);
         } else {
-            fileList = FileUtils.listFiles(testFolder.toFile(), new WildcardFileFilter("*.json"), TrueFileFilter.INSTANCE);
+            final Collection<Path> files = IOHelper.listFiles(testFolder, path -> path.endsWith(".json"));
+            if (files != null) {
+                fileList.addAll(files);
+            }
         }
 
 
@@ -127,116 +122,126 @@ public class SnapGPTTest {
 
 
         ArrayList<JsonTestResult> jsonTestResultList = new ArrayList<>();
-        for (File file : fileList) { //do for every json
-            JsonTestResult jsonTestResult = new JsonTestResult(org.esa.snap.core.util.io.FileUtils.getFilenameWithoutExtension(file));
+        for (Path file : fileList) { //do for every json
+            JsonTestResult jsonTestResult = new JsonTestResult(FileUtils.getFilenameWithoutExtension(file));
             GraphTest[] graphTests = GraphTestsUtils.mapGraphTests(file);
             //ArrayList<GraphTestResult> graphTestResultList = new ArrayList<>();
             if (graphTests == null || graphTests.length == 0) {
                 continue;
             }
-            for (GraphTest graphTest : graphTests) { //do for every test inside a json
-                if (!graphTest.inputExists(inputFolder) && !FAIL_ON_MISSING_DATA) {
-                    System.out.println(graphTest.getId() + " is missing input data in input folder '" + inputFolder + "'. Skipping test.");
-                    continue;
-                }
 
-                boolean hasToBeExecuted = false;
-                if (scope.toLowerCase().equals("release")) {
-                    if (graphTest.getFrequency().toLowerCase().contains("release") ||
-                            graphTest.getFrequency().toLowerCase().contains("weekly") ||
-                            graphTest.getFrequency().toLowerCase().contains("daily")) {
-                        hasToBeExecuted = true;
-                    }
-                } else if (scope.toLowerCase().equals("weekly")) {
-                    if (graphTest.getFrequency().toLowerCase().contains("weekly") ||
-                            graphTest.getFrequency().toLowerCase().contains("daily")) {
-                        hasToBeExecuted = true;
-                    }
-                } else {
-                    if (graphTest.getFrequency().toLowerCase().contains(scope.toLowerCase())) {
-                        hasToBeExecuted = true;
-                    }
-                }
-
-                GraphTestResult testResult = new GraphTestResult(graphTest);
-
-                if (reportHtml) {
-                    //create graph png in html folder
-                    Path graphPath = graphFolder.resolve(graphTest.getGraphPath());
-                    Path imagePath = reportFolderPath.resolve("html").resolve("images").resolve(graphTest.getGraphPath());
-                    String stringPNG = org.esa.snap.core.util.io.FileUtils.exchangeExtension(imagePath.toString(), ".png");
-                    File filePNG = new File(stringPNG);
-                    filePNG.getParentFile().mkdirs();
-                    if (!filePNG.exists()) {
-                        ReportUtils.generateGraphImage(graphPath.toFile(), filePNG);
+            JSONFileName = FileUtils.getFilenameWithoutExtension(file);
+            try (Writer writer = Files.newBufferedWriter(reportFolderPath.resolve(String.format("Report_%s.txt", JSONFileName)))) {
+                for (GraphTest graphTest : graphTests) { //do for every test inside a json
+                    if (!graphTest.inputExists(inputFolder) && !FAIL_ON_MISSING_DATA) {
+                        System.out.println(graphTest.getId() + " is missing input data in input folder '" + inputFolder + "'. Skipping test.");
+                        continue;
                     }
 
-                    //create specific json in html folder
-                    ObjectMapper objectMapper = new ObjectMapper();
-                    Path jsonReportPath = reportFolderPath.resolve("html").resolve("json").
-                            resolve(org.esa.snap.core.util.io.FileUtils.getFilenameWithoutExtension(jsonPath.toFile()));
-                    Path json = jsonReportPath.resolve(graphTest.getId() + ".json");
-                    json.getParent().toFile().mkdirs();
-                    objectMapper.writeValue(json.toFile(), graphTest);
-                }
-
-                if (hasToBeExecuted) {
-                    Date startDate = null;
-                    Date endDate = null;
-                    if (report) {
-                        writer.write(graphTest.getId());
-                        writer.write(" - ");
-
-                        startDate = new Date();
-                        writer.write(formatter.format(startDate));
-                        writer.write(" - ");
+                    boolean hasToBeExecuted = false;
+                    if (scope.toLowerCase().equals("release")) {
+                        if (graphTest.getFrequency().toLowerCase().contains("release") ||
+                                graphTest.getFrequency().toLowerCase().contains("weekly") ||
+                                graphTest.getFrequency().toLowerCase().contains("daily")) {
+                            hasToBeExecuted = true;
+                        }
+                    } else if (scope.toLowerCase().equals("weekly")) {
+                        if (graphTest.getFrequency().toLowerCase().contains("weekly") ||
+                                graphTest.getFrequency().toLowerCase().contains("daily")) {
+                            hasToBeExecuted = true;
+                        }
+                    } else {
+                        if (graphTest.getFrequency().toLowerCase().contains(scope.toLowerCase())) {
+                            hasToBeExecuted = true;
+                        }
                     }
 
-                    boolean passed = false;
-                    try {
-                        passed = TestExecutor.executeTest(graphTest, graphFolder, inputFolder, expectedOutputFolder, tempFolder, snapBinFolder);
-                    } catch (Exception e) {
-                        System.out.println(String.format("Exception when executing test: %s", e.getMessage()));
+                    GraphTestResult testResult = new GraphTestResult(graphTest);
+
+                    if (reportHtml) {
+                        //create graph png in html folder
+                        Path graphPath = graphFolder.resolve(graphTest.getGraphPath());
+                        Path imagePath = reportFolderPath.resolve("html").resolve("images").resolve(graphTest.getGraphPath());
+                        String stringPNG = FileUtils.exchangeExtension(imagePath.toString(), ".png");
+                        final Path filePNG = Path.of(stringPNG);
+                        IOHelper.createDirectories(filePNG.getParent());
+                        if (!Files.exists(filePNG)) {
+                            ReportUtils.generateGraphImage(graphPath, filePNG);
+                        }
+
+                        //create specific json in html folder
+                        ObjectMapper objectMapper = new ObjectMapper();
+                        Path jsonReportPath = reportFolderPath.resolve("html").resolve("json").
+                                resolve(FileUtils.getFilenameWithoutExtension(jsonPath));
+                        Path json = jsonReportPath.resolve(graphTest.getId() + ".json");
+                        IOHelper.createDirectories(json.getParent());
+                        objectMapper.writeValue(Files.newBufferedWriter(json), graphTest);
+                    }
+
+                    if (hasToBeExecuted) {
+                        Date startDate = null;
+                        Date endDate = null;
+                        if (report) {
+                            writer.write(graphTest.getId());
+                            writer.write(" - ");
+
+                            startDate = new Date();
+                            writer.write(formatter.format(startDate));
+                            writer.write(" - ");
+                        }
+
+                        boolean passed = false;
+                        try {
+                            passed = TestExecutor.executeTest(graphTest, graphFolder, inputFolder, expectedOutputFolder, tempFolder, snapBinFolder);
+                        } catch (Exception e) {
+                            System.out.println(String.format("Exception when executing test: %s", e.getMessage()));
                         e.printStackTrace();
                     }
 
-                    endDate = new Date();
-                    if (report) {
+                        endDate = new Date();
+                        if (report) {
 
-                        //txt basic report
-                        writer.write(formatter.format(endDate));
-                        writer.write(" - ");
-                        if (passed) {
-                            writer.write("PASSED");
-                        } else {
-                            writer.write("FAILED");
-                            success = false;
+                            //txt basic report
+                            writer.write(formatter.format(endDate));
+                            writer.write(" - ");
+                            if (passed) {
+                                writer.write("PASSED");
+                            } else {
+                                writer.write("FAILED");
+                                success = false;
 
-                            //copy  output product to report
-                            if (!scope.toLowerCase().equals("release") && !scope.toLowerCase().equals("weekly") && !scope.toLowerCase().equals("daily") && !scope.toLowerCase().equals("regular")) {
-                                for (Output output : graphTest.getOutputs()) {
-                                    Collection<File> outputFiles = FileUtils.listFilesAndDirs(tempFolder.toFile(), new WildcardFileFilter(String.format("%s*", output.getOutputName())), new WildcardFileFilter(String.format("%s*", output.getOutputName())));
-                                    for (File outputFile : outputFiles) {
-                                        if (outputFile.toString().equals(tempFolder.toString())) {
+                                //copy  output product to report
+                                if (!scope.toLowerCase().equals("release") && !scope.toLowerCase().equals("weekly") && !scope.toLowerCase().equals("daily") && !scope.toLowerCase().equals("regular")) {
+                                    for (Output output : graphTest.getOutputs()) {
+                                        Collection<Path> outputFiles = IOHelper.listFiles(tempFolder, path -> path.getFileName().startsWith(output.getOutputName()));
+                                        if (outputFiles == null) {
                                             continue;
                                         }
-                                        Files.copy(outputFile.toPath(), reportFolderPath.resolve(outputFile.getName()));
-                                        if (outputFile.isDirectory()) {
-                                            FileUtils.copyDirectory(outputFile, reportFolderPath.resolve(outputFile.getName()).toFile());
+                                        for (Path outputFile : outputFiles) {
+                                            if (outputFile.toString().equals(tempFolder.toString())) {
+                                                continue;
+                                            }
+                                            Files.copy(outputFile, reportFolderPath.resolve(outputFile.getFileName()));
+                                            if (Files.isDirectory(outputFile)) {
+                                                TreeCopier.copyDir(outputFile, reportFolderPath.resolve(outputFile.getFileName()));
+                                            }
                                         }
                                     }
                                 }
-                            }
 
-                            //copy output of gpt to report (perhaps it has been copied before, so try-catch)
-                            try {
-                                Path reportGPT = Paths.get(tempFolder.resolve(graphTest.getId()).toString() + "_gptOutput.txt");
-                                Files.copy(reportGPT, reportFolderPath.resolve(reportGPT.getFileName()));
-                            } catch (Exception e) {
-                                System.out.println(String.format("Cannot copy gptOutput: %s", e.getMessage()));
-                            }
+                                //copy output of gpt to report (perhaps it has been copied before, so try-catch)
+                                try {
+                                    Path reportGPT = Paths.get(tempFolder.resolve(graphTest.getId()).toString() + "_gptOutput.txt");
+                                    final Path destReportGPT = reportFolderPath.resolve(reportGPT.getFileName());
+                                    if (Files.exists(destReportGPT)) {
+                                        Files.delete(destReportGPT);
+                                    }
+                                    Files.copy(reportGPT, destReportGPT);
+                                } catch (Exception e) {
+                                    System.out.println(String.format("Cannot copy gptOutput: %s", e.getMessage()));
+                                }
 
-                            //copy output of content to report (perhaps it has been copied before, so try-catch) Do not exist anymore
+                                //copy output of content to report (perhaps it has been copied before, so try-catch) Do not exist anymore
                             /*try {
                                 Path reportContent = Paths.get(tempFolder.resolve(graphTest.getId()).toString() + "_contentError.txt");
                                 Files.copy(reportContent, reportFolderPath.resolve(reportContent.getFileName()));
@@ -244,25 +249,29 @@ public class SnapGPTTest {
                                 System.out.println(String.format("Cannot copy contentOutput: %s",e.getMessage()));
                             }*/
 
+                            }
+                            writer.write("\n");
                         }
-                        writer.write("\n");
-                    }
 
-                    if (reportHtml) {
-                        testResult.setStartDate(startDate);
-                        testResult.setEndDate(endDate);
-                        if (passed) {
-                            testResult.setStatus("PASSED");
-                        } else {
-                            testResult.setStatus("FAILED");
+                        if (reportHtml) {
+                            testResult.setStartDate(startDate);
+                            testResult.setEndDate(endDate);
+                            if (passed) {
+                                testResult.setStatus("PASSED");
+                            } else {
+                                testResult.setStatus("FAILED");
+                            }
                         }
+                    } else {
+                        testResult.setStatus("SKIPPED");
                     }
-                } else {
-                    testResult.setStatus("SKIPPED");
+                    //graphTestResultList.add(testResult);
+                    jsonTestResult.addGraphTestResults(testResult);
+
                 }
-                //graphTestResultList.add(testResult);
-                jsonTestResult.addGraphTestResults(testResult);
-
+            } catch (IOException e) {
+                System.out.println("Cannot create report file: " + reportFolderPath.resolve(String.format("Report_%s.txt", JSONFileName)));
+                report = false;
             }
 
             jsonTestResultList.add(jsonTestResult);
@@ -270,13 +279,9 @@ public class SnapGPTTest {
                 //create html report with velocity
                 ReportUtils.createHtmlReportForJson(jsonTestResult.getGraphTestResultArray(),
                         jsonTestResult.getJsonName(),
-                        reportFolderPath.resolve("html").resolve(org.esa.snap.core.util.io.FileUtils.exchangeExtension(file.getName(), ".html")),
+                        reportFolderPath.resolve("html").resolve(FileUtils.exchangeExtension(file.getFileName(), ".html")),
                         scope);
             }
-        }
-
-        if (writer != null) {
-            writer.close();
         }
 
         if (!success) {

@@ -1,18 +1,21 @@
 package org.esa.snap.test;
 
+import com.bc.ceres.core.runtime.internal.IOHelper;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.apache.commons.io.FileUtils;
-import org.apache.commons.io.filefilter.WildcardFileFilter;
 import org.esa.snap.core.dataio.ProductIO;
 import org.esa.snap.core.datamodel.Product;
 import org.esa.snap.core.util.StringUtils;
 import org.esa.snap.dataio.ContentAssert;
 import org.esa.snap.dataio.ExpectedDataset;
 
-import java.io.*;
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.IOException;
+import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -40,13 +43,10 @@ public class TestExecutor {
         //set XMX in gpt.vmoption
         if (graphTest.getConfigVM() != null && graphTest.getConfigVM().getXmX() != null) {
             Files.copy(snapBin.resolve("gpt.vmoptions"), snapBin.resolve("gpt.vmoptionsORIGINAL"));
-            File fileBackup = snapBin.resolve("gpt.vmoptionsORIGINAL").toFile();
-            File fileVM = snapBin.resolve("gpt.vmoptions").toFile();
+            final Path fileBackup = snapBin.resolve("gpt.vmoptionsORIGINAL");
+            final Path fileVM = snapBin.resolve("gpt.vmoptions");
             String modifiedString = "";
-            BufferedReader reader = null;
-            FileWriter writer = null;
-            try {
-                reader = new BufferedReader(new FileReader(fileBackup));
+            try (BufferedReader reader = Files.newBufferedReader(fileBackup)){
                 String line = reader.readLine();
                 while (line != null) {
                     if (line.startsWith("-Xmx")) {
@@ -57,17 +57,11 @@ public class TestExecutor {
                     line = reader.readLine();
                 }
 
-                writer = new FileWriter(fileVM);
-                writer.write(modifiedString);
+                try (Writer writer = Files.newBufferedWriter(fileVM)){
+                    writer.write(modifiedString);
+                }
             } catch (IOException e) {
                 e.printStackTrace();
-            } finally {
-                try {
-                    reader.close();
-                    writer.close();
-                } catch (IOException e) {
-                    e.printStackTrace();
-                }
             }
         }
         if (graphTest.getConfigVM() != null) {
@@ -115,9 +109,9 @@ public class TestExecutor {
         ProcessBuilder builder = new ProcessBuilder(params);
         Map<String, String> environ = builder.environment();
 
-        File redirectOutputFile = new File(tempFolder.resolve(graphTest.getId()) + "_gptOutput.txt");
+        final Path redirectOutputFile = Path.of(tempFolder.resolve(graphTest.getId()) + "_gptOutput.txt");
         builder.redirectErrorStream(true);
-        builder.redirectOutput(redirectOutputFile);
+        builder.redirectOutput(redirectOutputFile.toFile());
 
         List<String> command = builder.command();
         Process process = builder.start();
@@ -146,9 +140,10 @@ public class TestExecutor {
             }
 
             if (expectedIsDefined) { //if expected output is not defined, then skip this step
-                final ExpectedDataset expectedDataset = mapper.readValue(new File(expectedOutputFolder.resolve(output.getExpected()).toString()), ExpectedDataset.class);
+                final Path expectedOutputFile = expectedOutputFolder.resolve(output.getExpected());
+                final ExpectedDataset expectedDataset = mapper.readValue(Files.newBufferedReader(expectedOutputFile), ExpectedDataset.class);
                 final String readerFormatName = expectedDataset.getReaderFormatName();
-                final File outputFile = new File(outputNameWithExtension);
+                final Path outputFile = Path.of(outputNameWithExtension);
 
                 final Product product;
                 if (StringUtils.isNullOrEmpty(readerFormatName)) {
@@ -168,7 +163,7 @@ public class TestExecutor {
                 } catch (AssertionError e) {
                     System.out.println("Error in test!!!");
                     System.out.println(e.getMessage());
-                    try (BufferedWriter bufferedWriter = new BufferedWriter(new FileWriter(tempFolder.resolve(graphTest.getId()) + "_gptOutput.txt", true))) {
+                    try (BufferedWriter bufferedWriter = Files.newBufferedWriter(tempFolder.resolve(graphTest.getId() + "_gptOutput.txt"), StandardOpenOption.APPEND)) {
                         bufferedWriter.write("\n\n---------------------------------------------------------------------\n\n");
                         bufferedWriter.write("Error when comparing expected output:\n");
                         bufferedWriter.write(e.getMessage());
@@ -190,10 +185,9 @@ public class TestExecutor {
     }
 
     private static String findOutput(Output output, Path tempFolder) {
-        Collection<File> filelist = FileUtils.listFiles(tempFolder.toFile(), new WildcardFileFilter(String.format("%s.*", output.getOutputName())), null);
+        Collection<Path> filelist = IOHelper.listFiles(tempFolder, path -> path.getFileName().startsWith(output.getOutputName()));
         if (filelist.size() == 1) {
-            File[] files = filelist.toArray(new File[filelist.size()]);
-            return files[0].getAbsolutePath();
+            return filelist.iterator().next().toString();
         }
         Path outPath = tempFolder.resolve(output.getOutputName());
         if (Files.exists(outPath)) {
