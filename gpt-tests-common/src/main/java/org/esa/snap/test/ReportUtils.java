@@ -1,35 +1,13 @@
 package org.esa.snap.test;
 
-import javax.imageio.ImageIO;
-import java.awt.*;
-import java.awt.image.BufferedImage;
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileNotFoundException;
-import java.io.FileReader;
-import java.io.FileWriter;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.StringWriter;
-import java.lang.reflect.InvocationTargetException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.text.ParseException;
-import java.text.SimpleDateFormat;
-import java.util.*;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
-
-import org.apache.commons.io.filefilter.TrueFileFilter;
-import org.apache.commons.io.filefilter.WildcardFileFilter;
+import com.bc.ceres.core.runtime.internal.IOHelper;
 import org.apache.velocity.Template;
 import org.apache.velocity.VelocityContext;
 import org.apache.velocity.app.VelocityEngine;
 import org.apache.velocity.runtime.RuntimeConstants;
 import org.apache.velocity.runtime.resource.loader.ClasspathResourceLoader;
 import org.esa.snap.core.gpf.graph.GraphException;
+import org.esa.snap.core.util.ImageUtils;
 import org.esa.snap.core.util.io.FileUtils;
 import org.esa.snap.graphbuilder.rcp.dialogs.support.GraphExecuter;
 import org.esa.snap.graphbuilder.rcp.dialogs.support.GraphPanel;
@@ -38,6 +16,25 @@ import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
 
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.image.BufferedImage;
+import java.io.BufferedReader;
+import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.StringWriter;
+import java.io.Writer;
+import java.lang.reflect.InvocationTargetException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
 /**
  * Created by obarrile on 07/07/2019.
  */
@@ -45,8 +42,8 @@ public class ReportUtils {
 
     public static void createHtmlReportForJson (GraphTestResult[] graphTestResults, String jsonName, Path outputPath, String scope) throws IOException {
         VelocityEngine velocityEngine = new VelocityEngine();
-        velocityEngine.setProperty(RuntimeConstants.RESOURCE_LOADER, "classpath");
-        velocityEngine.setProperty("classpath.resource.loader.class", ClasspathResourceLoader.class.getName());
+        velocityEngine.setProperty(RuntimeConstants.RESOURCE_LOADERS, "classpath");
+        velocityEngine.setProperty("resource.loader.classpath.class", ClasspathResourceLoader.class.getName());
         velocityEngine.init();
 
         Template template = velocityEngine.getTemplate("gptTest_report_template.vm");
@@ -81,7 +78,7 @@ public class ReportUtils {
         context.put("sumTime", totalDuration);
 
 
-        FileWriter fileWriter = new FileWriter(outputPath.toFile());
+        final Writer fileWriter = Files.newBufferedWriter(outputPath);
         StringWriter writer = new StringWriter();
         template.merge( context, fileWriter );
         fileWriter.close();
@@ -90,8 +87,8 @@ public class ReportUtils {
 
     public static void createHtmlReportIndex (JsonTestResult[] jsonTestResults, Path outputPath, String scope) throws IOException {
         VelocityEngine velocityEngine = new VelocityEngine();
-        velocityEngine.setProperty(RuntimeConstants.RESOURCE_LOADER, "classpath");
-        velocityEngine.setProperty("classpath.resource.loader.class", ClasspathResourceLoader.class.getName());
+        velocityEngine.setProperty(RuntimeConstants.RESOURCE_LOADERS, "classpath");
+        velocityEngine.setProperty("resource.loader.classpath.class", ClasspathResourceLoader.class.getName());
         velocityEngine.init();
 
         Template template = velocityEngine.getTemplate("gptIndex_report_template.vm");
@@ -125,7 +122,7 @@ public class ReportUtils {
         context.put("sumTime", totalDuration);
 
 
-        FileWriter fileWriter = new FileWriter(outputPath.toFile());
+        final Writer fileWriter = Files.newBufferedWriter(outputPath);
         template.merge( context, fileWriter );
         fileWriter.close();
 
@@ -135,7 +132,7 @@ public class ReportUtils {
     public static void createHtmlReportIndex (Path reportPath, String scope) throws IOException {
         Path htmlPath = reportPath.resolve("html");
 
-        String[] htmlFilepaths = FileUtils.listFilePathsWithExtension(htmlPath.toFile(),"html");
+        String[] htmlFilepaths = FileUtils.listFilePathsWithExtension(htmlPath,"html");
         JsonTestResult[] jsonTestResults = new JsonTestResult[htmlFilepaths.length];
 
         for(int i = 0 ; i < htmlFilepaths.length ; i++) {
@@ -146,23 +143,23 @@ public class ReportUtils {
     }
 
 
-    public static void generateGraphImage(File graphFileOrigin, File outputFile) {
+    public static void generateGraphImage(Path graphFileOrigin, Path outputFile) {
 
         GraphExecuter exec = new GraphExecuter();
         try {
             // Before loading check if the presentation part exists and add it if not
-            File graphFile = checkPresentationPart(graphFileOrigin);
+            final Path graphFile = checkPresentationPart(graphFileOrigin);
 
-            try {
-                exec.loadGraph(new FileInputStream(graphFile), graphFile, false, true);
+            try (InputStream inputStream = Files.newInputStream(graphFile)) {
+                exec.loadGraph(inputStream, graphFile, false, true);
 
             } catch (GraphException ge) {
                 // there are some $xxxxx in the xml with problem ...
                 System.out.println("~~~~~ Dollars in " + graphFile);
-                File modifiedGraphFile = replaceDollarVariables(graphFile);
+                final Path modifiedGraphFile = replaceDollarVariables(graphFile);
 
-                try {
-                    exec.loadGraph(new FileInputStream(modifiedGraphFile), modifiedGraphFile, true, true);
+                try (InputStream inputStream = Files.newInputStream(modifiedGraphFile)) {
+                    exec.loadGraph(inputStream, modifiedGraphFile, true, true);
                 } catch (GraphException e) {
                     System.out.println("###### GraphException: for modified (dollar) file : " + modifiedGraphFile);
                     e.printStackTrace();
@@ -176,7 +173,7 @@ public class ReportUtils {
                     e.printStackTrace();
                     return;
                 }
-                modifiedGraphFile.delete();
+                Files.delete(modifiedGraphFile);
             }
 
             GraphPanel panel = new GraphPanel(exec);
@@ -191,7 +188,7 @@ public class ReportUtils {
             myPaintComponent.setAccessible(true);
             myPaintComponent.invoke(panel, im.getGraphics());
 //            panel.paintComponent(im.getGraphics());
-            ImageIO.write(im, "PNG", outputFile);
+            ImageUtils.writeImage(im, "PNG", outputFile);
 
         } catch (FileNotFoundException e) {
             System.out.println("File not found: " + graphFileOrigin);
@@ -205,35 +202,35 @@ public class ReportUtils {
         }
     }
 
-    private static File replaceDollarVariables(File graphFile) {
+    private static Path replaceDollarVariables(Path graphFile) {
 
-        File modifiedFile = null;
+        Path modifiedFile = null;
         try {
             String graphFileName = FileUtils.getFilenameWithoutExtension(graphFile);
-            Path modifiedPath = Files.createTempFile(graphFileName, "_withoutDollars.xml");
+            Path modifiedPath = IOHelper.createTempFile(graphFileName, "_withoutDollars.xml");
 
-            //            File newFile = FileUtils.exchangeExtension(graphFile,"_withoutDollars.xml");
-            //            Path modifiedPath = get(newFile.toURI());
+            //            Path newFile = FileUtils.exchangeExtension(graphFile,"_withoutDollars.xml");
+            //            Path modifiedPath = get(newFile.toUri());
 
-            Path graphPath = Paths.get(graphFile.toURI());
+            Path graphPath = Paths.get(graphFile.toUri());
             try (Stream<String> lines = Files.lines(graphPath)) {
                 java.util.List<String> replaced = lines
                         .map(line-> line.replaceAll(">\\$.*<", "><"))
                         .collect(Collectors.toList());
                 Files.write(modifiedPath, replaced);
             }
-            modifiedFile = modifiedPath.toFile();
+            modifiedFile = modifiedPath;
         } catch (IOException e) {
             e.printStackTrace();
         }
         return modifiedFile;
     }
-    private static File checkPresentationPart(File graphFile) {
+    private static Path checkPresentationPart(Path graphFile) {
 
 //        boolean hasPresentation = false;
 //        Scanner in = null;
 //        try {
-//            in = new Scanner(new FileReader(graphFile));
+//            in = new Scanner(Files.newBufferedReader(graphFile));
 //            while(in.hasNextLine() && !hasPresentation) {
 //                hasPresentation = in.nextLine().indexOf("<applicationData id=\"Presentation\">") >= 0;
 //            }
@@ -246,17 +243,16 @@ public class ReportUtils {
 //        }
 //
 //        if (!hasPresentation) System.out.println("###### Has NOT presentation " + hasPresentation);
-//        File modifiedFile = null;
+//        Path modifiedFile = null;
 ////        return modifiedFile;
         return graphFile;
     }
 
-    private static Dimension getGraphDimension (File file) {
-        BufferedReader reader;
+    private static Dimension getGraphDimension (Path file) {
         int x = 0;
         int y = 0;
-        try {
-            reader = new BufferedReader(new FileReader(file));
+
+        try (BufferedReader reader = Files.newBufferedReader(file)){
             String line = reader.readLine();
             while (line != null) {
                 String preprocessedLine = line.replaceAll("\\s","");
@@ -286,7 +282,6 @@ public class ReportUtils {
                 // read next line
                 line = reader.readLine();
             }
-            reader.close();
         } catch (IOException e) {
             e.printStackTrace();
         }
@@ -311,12 +306,12 @@ public class ReportUtils {
 
         Document doc = null;
         try {
-            doc = Jsoup.parse(htmlReportPath.toFile(), "utf-8");
+            doc = Jsoup.parse(htmlReportPath, "utf-8");
         } catch (IOException e) {
             return null;
         }
 
-        JsonTestResult jsonTestResult = new JsonTestResult(FileUtils.getFilenameWithoutExtension(htmlReportPath.toFile()));
+        JsonTestResult jsonTestResult = new JsonTestResult(FileUtils.getFilenameWithoutExtension(htmlReportPath));
 
         SimpleDateFormat formatter = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss");
         //Read start date

@@ -1,5 +1,6 @@
 package org.esa.snap.test;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 
@@ -87,7 +88,7 @@ public class GraphTest {
 
     public boolean inputExists(final Path inputFolder) {
         for (Map.Entry<String, String> entry : getInputs().entrySet()) {
-            if(!inputFolder.resolve(entry.getValue()).toFile().exists()) {
+            if(!Files.exists(inputFolder.resolve(entry.getValue()))) {
                 return false;
             }
         }
