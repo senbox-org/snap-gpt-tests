@@ -1,13 +1,11 @@
 package org.esa.snap.test;
 
 
+import com.bc.ceres.core.runtime.internal.UrlHelper;
+import java.net.URL;
+import java.nio.file.Path;
 import org.junit.Assert;
 import org.junit.Test;
-
-import java.io.File;
-import java.io.IOException;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 
 import static org.junit.Assert.assertEquals;
 
@@ -19,10 +17,18 @@ public class GraphTestsUtilsTests {
     @Test
     public void testMapGraphTests() throws Exception {
 
-        GraphTest[] graphTests =  GraphTestsUtils.mapGraphTests (new File(getClass().getResource("exampleTest.json").getFile()));
+        URL url = getClass().getResource("exampleTest.json");
+        Assert.assertNotNull(url);
+        Path file = UrlHelper.urlToFile(url);
+        Assert.assertNotNull(file);
+        GraphTest[] graphTests = GraphTestsUtils.mapGraphTests(file);
         assertEquals(graphTests.length,2);
 
-        GraphTest[] graphOptionsTests =  GraphTestsUtils.mapGraphTests (new File(getClass().getResource("exampleWithVMconfig.json").getFile()));
+        url = getClass().getResource("exampleWithVMconfig.json");
+        Assert.assertNotNull(url);
+        file = UrlHelper.urlToFile(url);
+        Assert.assertNotNull(file);
+        GraphTest[] graphOptionsTests = GraphTestsUtils.mapGraphTests(file);
         Assert.assertTrue(graphOptionsTests[0].getAuthor().contentEquals("CS"));
         Assert.assertTrue(graphOptionsTests[1].getAuthor() == null);
 
